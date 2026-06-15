@@ -10,4 +10,4 @@ class SystemConfig(Base):
     agencyName = Column(String(255), default="Dinas Pemberdayaan Perempuan & Perlindungan Anak")
     region = Column(String(255), default="Provinsi DKI Jakarta - Sektor Selatan")
     maintenanceMode = Column(Boolean, default=False)
-    updatedAt = Column(DateTime, onupdate=func.now(), server_default=func.now())
+    updatedAt = Column(DateTime, default=func.now(), onupdate=func.now(), server_default=func.now())

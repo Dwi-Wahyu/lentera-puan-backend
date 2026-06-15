@@ -100,16 +100,50 @@ def update_config(
 
 @router.get("/audit-logs")
 def get_audit_logs(
+    skip: int = 0,
+    limit: int = 20,
+    search: str = None,
+    action: str = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("SUPER_ADMIN"))
 ):
-    logs = db.query(AuditLog).order_by(AuditLog.createdAt.desc()).limit(100).all()
-    return [
-        {
-            "id": log.id, "action": log.action, "resource": log.resource,
-            "details": log.details, "ipAddress": log.ipAddress, "createdAt": log.createdAt,
-            "userId": log.userId,
-            "user": {"id": log.user.id, "name": log.user.name, "email": log.user.email} if log.user else None,
-        }
-        for log in logs
-    ]
+    # Base query with a single outer join to User
+    query = db.query(AuditLog).join(User, AuditLog.userId == User.id, isouter=True)
+    
+    # Apply action filter if specified
+    if action and action.strip():
+        query = query.filter(AuditLog.action == action.strip())
+    
+    # Apply search filter if specified
+    if search and search.strip():
+        s = f"%{search.strip()}%"
+        query = query.filter(
+            (AuditLog.details.ilike(s)) |
+            (AuditLog.action.ilike(s)) |
+            (User.name.ilike(s)) |
+            (User.email.ilike(s)) |
+            (User.nip.ilike(s))
+        )
+        
+    # Get total count after filters are applied
+    total = query.count()
+    
+    # Apply ordering and pagination
+    logs = query.order_by(AuditLog.createdAt.desc()).offset(skip).limit(limit).all()
+    
+    return {
+        "total": total,
+        "logs": [
+            {
+                "id": log.id, 
+                "action": log.action, 
+                "resource": log.resource,
+                "details": log.details, 
+                "ipAddress": log.ipAddress, 
+                "createdAt": log.createdAt,
+                "userId": log.userId,
+                "user": {"id": log.user.id, "name": log.user.name, "email": log.user.email} if log.user else None,
+            }
+            for log in logs
+        ]
+    }

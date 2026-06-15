@@ -19,8 +19,8 @@ class User(Base):
     unit = Column(String(255), nullable=True)
     emailVerified = Column(DateTime, nullable=True)
     image = Column(String(255), nullable=True)
-    createdAt = Column(DateTime, server_default=func.now())
-    updatedAt = Column(DateTime, onupdate=func.now(), server_default=func.now())
+    createdAt = Column(DateTime, default=func.now(), server_default=func.now())
+    updatedAt = Column(DateTime, default=func.now(), onupdate=func.now(), server_default=func.now())
 
     reports = relationship("CrisisReport", back_populates="reporter", foreign_keys="CrisisReport.reporterId")
     interventions = relationship("InterventionSession", back_populates="counselor")
@@ -36,6 +36,6 @@ class AuditLog(Base):
     resource = Column(String(255), nullable=True)
     details = Column(Text, nullable=True)
     ipAddress = Column(String(100), nullable=True)
-    createdAt = Column(DateTime, server_default=func.now())
+    createdAt = Column(DateTime, default=func.now(), server_default=func.now())
 
     user = relationship("User", back_populates="audit_logs")

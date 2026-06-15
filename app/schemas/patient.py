@@ -6,6 +6,8 @@ from enum import Enum
 class PatientCategory(str, Enum):
     IBU_HAMIL = "IBU_HAMIL"
     BALITA = "BALITA"
+    ANAK = "ANAK"
+    IBU_MENYUSUI = "IBU_MENYUSUI"
     UMUM = "UMUM"
 
 class CreatePatientRequest(BaseModel):

@@ -22,26 +22,25 @@ def create_crisis(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    reporter = db.query(User).filter(User.id == body.reporterId).first()
-    if not reporter:
-        raise HTTPException(status_code=404, detail="Reporter not found")
+    # Use current_user.id if reporterId is not provided or to ensure it matches
+    reporter_id = current_user.id
 
     if body.patientId:
         patient = db.query(Patient).filter(Patient.id == body.patientId).first()
         if not patient:
-            raise HTTPException(status_code=404, detail="Patient not found")
+            raise HTTPException(status_code=404, detail=f"Patient with ID {body.patientId} not found")
 
     if body.safeHouseId:
         sh = db.query(SafeHouse).filter(SafeHouse.id == body.safeHouseId).first()
         if not sh:
-            raise HTTPException(status_code=404, detail="SafeHouse not found")
+            raise HTTPException(status_code=404, detail=f"SafeHouse with ID {body.safeHouseId} not found")
         if sh.occupied >= sh.capacity:
             raise HTTPException(status_code=400, detail="SafeHouse is full")
 
     report = CrisisReport(
         id=generate_cuid(),
         patientId=body.patientId,
-        reporterId=body.reporterId,
+        reporterId=reporter_id,
         safeHouseId=body.safeHouseId,
         victimInitials=body.victimInitials,
         type=body.type,
@@ -51,11 +50,12 @@ def create_crisis(
         date=datetime.fromisoformat(body.date) if body.date else datetime.utcnow(),
     )
     db.add(report)
-    db.flush()  # get report.id before commit
+    db.flush()
 
     if body.safeHouseId:
         sh = db.query(SafeHouse).filter(SafeHouse.id == body.safeHouseId).first()
-        sh.occupied += 1
+        if sh:
+            sh.occupied += 1
 
     initial_log = InvestigationLog(
         id=generate_cuid(),
@@ -212,8 +212,9 @@ async def add_evidence(
     filename = uuid.uuid4().hex + ext
     filepath = os.path.join(UPLOAD_DIR, filename)
 
-    with open(filepath, "wb") as f:
-        f.write(await file.read())
+    import aiofiles
+    async with aiofiles.open(filepath, "wb") as f:
+        await f.write(await file.read())
 
     url = f"/uploads/evidence/{filename}"
     evidence = Evidence(

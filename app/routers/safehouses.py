@@ -1,16 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.safehouse import SafeHouse
 from app.models.user import User, generate_cuid
 from app.schemas.safehouse import CreateSafeHouseRequest, UpdateSafeHouseRequest
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, create_audit_log
 
 router = APIRouter(prefix="/safehouses", tags=["safehouses"])
 
 @router.post("", status_code=201)
 def create_safehouse(
     body: CreateSafeHouseRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -18,6 +19,7 @@ def create_safehouse(
     db.add(sh)
     db.commit()
     db.refresh(sh)
+    create_audit_log(db, current_user.id, "CREATE_SAFEHOUSE", "SAFEHOUSE", f'{{"id":"{sh.id}", "name":"{sh.name}"}}', request.client.host)
     return sh
 
 @router.get("")
@@ -65,6 +67,7 @@ def get_safehouse(
 def update_safehouse(
     safehouse_id: str,
     body: UpdateSafeHouseRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -75,11 +78,13 @@ def update_safehouse(
         setattr(sh, k, v)
     db.commit()
     db.refresh(sh)
+    create_audit_log(db, current_user.id, "UPDATE_SAFEHOUSE", "SAFEHOUSE", f'{{"id":"{safehouse_id}"}}', request.client.host)
     return sh
 
 @router.delete("/{safehouse_id}")
 def delete_safehouse(
     safehouse_id: str,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -88,4 +93,5 @@ def delete_safehouse(
         raise HTTPException(status_code=404, detail="SafeHouse not found")
     db.delete(sh)
     db.commit()
+    create_audit_log(db, current_user.id, "DELETE_SAFEHOUSE", "SAFEHOUSE", f'{{"id":"{safehouse_id}"}}', request.client.host)
     return {"success": True}

@@ -17,8 +17,8 @@ class CrisisReport(Base):
     status = Column(String(50), default="BARU")
     priority = Column(String(50), default="MEDIUM")
     description = Column(Text, nullable=True)
-    createdAt = Column(DateTime, server_default=func.now())
-    updatedAt = Column(DateTime, onupdate=func.now(), server_default=func.now())
+    createdAt = Column(DateTime, default=func.now(), server_default=func.now())
+    updatedAt = Column(DateTime, default=func.now(), onupdate=func.now(), server_default=func.now())
 
     patient = relationship("Patient", back_populates="crisis_reports")
     reporter = relationship("User", back_populates="reports", foreign_keys=[reporterId])

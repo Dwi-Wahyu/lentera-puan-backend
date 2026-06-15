@@ -13,8 +13,8 @@ class Patient(Base):
     category = Column(String(50), nullable=False)
     lastCheckup = Column(DateTime, nullable=True)
     nutritionStatus = Column(String(50), default="NORMAL")
-    createdAt = Column(DateTime, server_default=func.now())
-    updatedAt = Column(DateTime, onupdate=func.now(), server_default=func.now())
+    createdAt = Column(DateTime, default=func.now(), server_default=func.now())
+    updatedAt = Column(DateTime, default=func.now(), onupdate=func.now(), server_default=func.now())
 
     checkups = relationship("MedicalCheckup", back_populates="patient", cascade="all, delete")
     crisis_reports = relationship("CrisisReport", back_populates="patient")
