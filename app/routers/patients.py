@@ -39,6 +39,7 @@ def list_patients(
     search: Optional[str] = Query(None),
     name: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
+    nutritionStatus: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -50,6 +51,8 @@ def list_patients(
         q = q.filter(Patient.name.contains(name))
     if category:
         q = q.filter(Patient.category == category)
+    if nutritionStatus:
+        q = q.filter(Patient.nutritionStatus == nutritionStatus)
     patients = q.order_by(Patient.createdAt.desc()).all()
 
     result = []

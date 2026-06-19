@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
+from typing import Optional
 from app.database import get_db
 from app.models.user import User, generate_cuid
 from app.schemas.user import CreateUserRequest, UpdateUserRequest
@@ -46,10 +47,24 @@ def create_user(
 
 @router.get("")
 def list_users(
+    search: Optional[str] = Query(None),
+    role: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    users = db.query(User).all()
+    q = db.query(User)
+    if search:
+        from sqlalchemy import or_
+        q = q.filter(
+            or_(
+                User.name.contains(search),
+                User.nip.contains(search),
+                User.email.contains(search)
+            )
+        )
+    if role:
+        q = q.filter(User.role == role)
+    users = q.all()
     return [{"id": u.id, "name": u.name, "email": u.email, "role": u.role, "nip": u.nip, "unit": u.unit} for u in users]
 
 @router.get("/{user_id}")

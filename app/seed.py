@@ -38,7 +38,7 @@ def seed():
                 db.flush()
             return user
 
-        wahil = get_or_create_user("wahil@lp.go.id", "Jane Doe", "DP3A", "198506122010012001", "Kantor Pusat")
+        wahil = get_or_create_user("dp3a@lp.go.id", "Petugas DP3A", "DP3A", "198506122010012001", "Kantor Pusat")
         konselor = get_or_create_user("ahmad@lp.go.id", "Dr. Ahmad", "KONSELOR", "198506122010012003", "RSUD Kota")
         admin = get_or_create_user("admin@lp.go.id", "Super Admin", "SUPER_ADMIN", "197001012000011001", "IT Support & System")
 

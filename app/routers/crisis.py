@@ -71,6 +71,7 @@ def create_crisis(
 
 @router.get("")
 def list_crisis(
+    search: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
     priority: Optional[str] = Query(None),
     type: Optional[str] = Query(None),
@@ -78,6 +79,14 @@ def list_crisis(
     current_user: User = Depends(get_current_user)
 ):
     q = db.query(CrisisReport)
+    if search:
+        from sqlalchemy import or_
+        q = q.filter(
+            or_(
+                CrisisReport.id.contains(search),
+                CrisisReport.victimInitials.contains(search)
+            )
+        )
     if status:
         q = q.filter(CrisisReport.status == status)
     if priority:
